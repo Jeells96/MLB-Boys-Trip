@@ -1394,7 +1394,7 @@ main, #favsView, #sharedView {
   <div id="headerFilters">
   <div class="filter-wrap">
     <div class="filter-bar" id="filterBar">
-      <div class="chip all active" id="allChip">All</div>
+      <div class="chip all active" id="allChip" role="button" tabindex="0">All</div>
       <div class="divider-pill"></div>
     </div>
   </div>
@@ -1441,10 +1441,10 @@ main, #favsView, #sharedView {
     <div class="modal-timing" id="mTiming"></div>
     <div class="modal-tz-note" id="mTzNote"></div>
     <div id="mFlights"></div>
-    <div class="modal-fav-btn" id="mFavBtn" onclick="toggleFavorite()">Save</div>
-    <div class="modal-shared-btn" id="mSharedBtn" onclick="toggleShared()">Share with the group</div>
+    <div class="modal-fav-btn" role="button" tabindex="0" id="mFavBtn" onclick="toggleFavorite()">Save</div>
+    <div class="modal-shared-btn" role="button" tabindex="0" id="mSharedBtn" onclick="toggleShared()">Share with the group</div>
     <div id="mPrices"></div>
-    <div class="modal-close" onclick="closeModal()">Close</div>
+    <div class="modal-close" role="button" tabindex="0" onclick="closeModal()">Close</div>
   </div>
 </div>
 
@@ -1453,7 +1453,7 @@ main, #favsView, #sharedView {
 <div class="fp-overlay" id="sharePromptOverlay" onclick="spOutsideClick(event)">
   <div class="fp-sheet">
     <div class="fp-handle"></div>
-    <div class="fp-title">🔗 SHARE GAME</div>
+    <div class="fp-title">Share with the group</div>
     <div class="modal-sub" id="spMatchup" style="margin-bottom:14px;"></div>
     <div class="fp-group">
       <div class="fp-label">Shared by (optional)</div>
@@ -1464,8 +1464,8 @@ main, #favsView, #sharedView {
       <textarea class="sp-textarea" id="spNotes" placeholder="Anything to add?" rows="3"></textarea>
     </div>
     <div class="fp-actions">
-      <button class="fp-clear" onclick="closeSharePrompt()">CANCEL</button>
-      <button class="sp-apply" id="spSubmit" onclick="submitSharePrompt()">SHARE</button>
+      <button class="fp-clear" onclick="closeSharePrompt()">Cancel</button>
+      <button class="sp-apply" id="spSubmit" onclick="submitSharePrompt()">Share</button>
     </div>
   </div>
 </div>
@@ -1475,7 +1475,7 @@ main, #favsView, #sharedView {
 <div class="fp-overlay" id="editSharedOverlay" onclick="esOutsideClick(event)">
   <div class="fp-sheet">
     <div class="fp-handle"></div>
-    <div class="fp-title">✏️ EDIT SHARED</div>
+    <div class="fp-title">Edit</div>
     <div class="modal-sub" id="esMatchup" style="margin-bottom:14px;"></div>
     <div class="fp-group">
       <div class="fp-label">Shared by</div>
@@ -1486,8 +1486,8 @@ main, #favsView, #sharedView {
       <textarea class="sp-textarea" id="esNotes" placeholder="Optional notes…" rows="3"></textarea>
     </div>
     <div class="fp-actions">
-      <button class="fp-clear" onclick="closeSharedEdit()">CANCEL</button>
-      <button class="sp-apply" id="esSubmit" onclick="submitSharedEdit()">SAVE</button>
+      <button class="fp-clear" onclick="closeSharedEdit()">Cancel</button>
+      <button class="sp-apply" id="esSubmit" onclick="submitSharedEdit()">Save</button>
     </div>
   </div>
 </div>
@@ -1535,8 +1535,8 @@ main, #favsView, #sharedView {
       </div>
     </div>
     <div class="fp-actions">
-      <button class="fp-clear" onclick="closeSettings()">CANCEL</button>
-      <button class="fp-apply" onclick="saveSettings()">SAVE</button>
+      <button class="fp-clear" onclick="closeSettings()">Cancel</button>
+      <button class="fp-apply" onclick="saveSettings()">Save</button>
     </div>
   </div>
 </div>
@@ -2435,7 +2435,7 @@ function buildCard(dateStr, game) {
     ? `~${directDrive}h drive`
     : (flightHours < 1 ? `~${Math.round(flightHours*60)}m` : `~${flightHours}h`);
   const flightBadge = isDriving ? `${directDrive}h drive` : `${tripStr.replace('~','')} flight`;
-  const flightStr = isDriving ? `🚗 ${directDrive}h drive` : (flightHours < 1 ? `~${Math.round(flightHours*60)}m` : `~${flightHours}h`);
+  const flightStr = isDriving ? `${directDrive}h drive` : (flightHours < 1 ? `~${Math.round(flightHours*60)}m` : `~${flightHours}h`);
   // Multi-source search, with the trip's real dates and time window baked in.
   // A game with no published start time yields null timestamps; without this
   // guard new Date(null) is the epoch and every link searched 1969-12-31.
@@ -2672,7 +2672,7 @@ function render() {
     main.innerHTML = `<div class="empty-state">
       <div class="empty-title">No games left</div>
       <div class="empty-sub">${reasons.length ? 'Filtered by ' + esc(reasons.join(' · ')) : 'Nothing matches the current filters.'}</div>
-      <button class="empty-action" onclick="clearAllFilters()">CLEAR FILTERS</button>
+      <button class="empty-action" onclick="clearAllFilters()">Clear filters</button>
     </div>`;
     return;
   }
@@ -2759,6 +2759,7 @@ function buildFilterChips(codes) {
   for (const code of sorted) {
     const chip = document.createElement('div');
     chip.className = 'chip' + (selectedCodes.has(code) ? ' active' : '');
+    chip.setAttribute('role', 'button'); chip.tabIndex = 0;
     chip.textContent = code;
     chip.addEventListener('click', () => {
       if (selectedCodes.has(code)) {
@@ -2801,6 +2802,7 @@ function buildMonthChips() {
   for (let m = 3; m <= 10; m++) {
     const chip = document.createElement('div');
     chip.className = 'chip' + (selected.has(m) ? ' active' : '');
+    chip.setAttribute('role', 'button'); chip.tabIndex = 0;
     chip.textContent = MONTH_NAMES[m - 1];
     chip.dataset.month = String(m);
     chip.addEventListener('click', function() {
@@ -3006,9 +3008,9 @@ function renderFavs() {
       ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Directions</a>`
       : fs
         ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}</a>`).join('')
-        : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✈ Flights ↗</a>` : '');
+        : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Flights</a>` : '');
     return `
-    <div class="fav-card" id="fav-card-${esc(f.gameId)}" onclick="openFavDetail('${gid}')">
+    <div class="fav-card" tabindex="0" role="button" id="fav-card-${esc(f.gameId)}" onclick="openFavDetail('${gid}')">
       <div class="fav-head">
         <div>
           <div class="fav-matchup">${esc(f.matchup)}</div>
@@ -3282,7 +3284,7 @@ function showUndoBar(text, onUndo, onCommit, ms) {
   const bar = document.createElement('div');
   bar.className = 'undo-bar';
   bar.id = 'undoBar';
-  bar.innerHTML = `<span></span><button type="button">UNDO</button>`;
+  bar.innerHTML = `<span></span><button type="button">Undo</button>`;
   bar.querySelector('span').textContent = text;
   bar.querySelector('button').onclick = () => { clearUndoBar(true); onUndo(); };
   document.body.appendChild(bar);
@@ -3380,7 +3382,7 @@ function renderShared() {
     const dateStr = new Date(f.sharedAt).toLocaleDateString();
     // sharedBy and notes are free text written by other people via Firestore.
     const byline = f.sharedBy ? (esc(f.sharedBy) + ' · ' + esc(dateStr)) : ('Shared ' + esc(dateStr));
-    const notesLine = f.notes ? `<div class="shared-notes">📝 ${esc(f.notes)}</div>` : '';
+    const notesLine = f.notes ? `<div class="shared-notes">${esc(f.notes)}</div>` : '';
     const priceBadge = f.price ? `<span class="shared-price">$${esc(f.price)}</span>` : '';
 
     backfillTzData(f);
@@ -3414,17 +3416,17 @@ function renderShared() {
       ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Directions</a>`
       : fs
         ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}</a>`).join('')
-        : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✈ Flights ↗</a>` : '');
+        : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Flights</a>` : '');
 
     return `
-    <div class="shared-card" onclick="openSharedDetail('${fid}')">
+    <div class="shared-card" tabindex="0" role="button" onclick="openSharedDetail('${fid}')">
       <div class="shared-head">
         <div>
           <div class="shared-matchup">${esc(f.matchup)}</div>
           <div class="shared-meta">${esc(f.dateLabel)} · ${tripLabel}${esc(landLine)}${esc(driveLine)}${esc(startLine)}${esc(endLine)}</div>
         </div>
         <div class="shared-actions">
-          <button class="shared-remove" onclick="event.stopPropagation();openSharedEdit('${fid}')" aria-label="Edit">✏️</button>
+          <button class="shared-remove" onclick="event.stopPropagation();openSharedEdit('${fid}')" aria-label="Edit">Edit</button>
           <button class="shared-remove danger" onclick="event.stopPropagation();removeShared('${fid}')" aria-label="Remove shared game">✕</button>
         </div>
       </div>
@@ -3478,7 +3480,7 @@ async function submitSharePrompt() {
   const notes = (document.getElementById('spNotes').value || '').trim();
   const submitBtn = document.getElementById('spSubmit');
   submitBtn.disabled = true;
-  submitBtn.textContent = 'SHARING…';
+  submitBtn.textContent = 'Sharing…';
 
   const game = pendingShareGame;
   const gameId = String(game.gameId);
@@ -3522,7 +3524,7 @@ async function submitSharePrompt() {
     console.error('Share error:', e);
     alert('Failed to share. Try again.');
     submitBtn.disabled = false;
-    submitBtn.textContent = 'SHARE';
+    submitBtn.textContent = 'Share';
     return;
   }
 
@@ -3550,7 +3552,7 @@ async function submitSharePrompt() {
 
   // Reset the SHARE button regardless
   submitBtn.disabled = false;
-  submitBtn.textContent = 'SHARE';
+  submitBtn.textContent = 'Share';
 }
 
 
@@ -3583,7 +3585,7 @@ async function submitSharedEdit() {
   const notes = (document.getElementById('esNotes').value || '').trim();
   const submitBtn = document.getElementById('esSubmit');
   submitBtn.disabled = true;
-  submitBtn.textContent = 'SAVING…';
+  submitBtn.textContent = 'Saving…';
   try {
     const { updateDoc, doc } = window.firestoreFns;
     if (updateDoc) {
@@ -3598,13 +3600,13 @@ async function submitSharedEdit() {
     console.error('Edit save error:', e);
     alert('Failed to save. Try again.');
     submitBtn.disabled = false;
-    submitBtn.textContent = 'SAVE';
+    submitBtn.textContent = 'Save';
     return;
   }
   try { closeSharedEdit(); } catch(e) {}
   try { renderShared(); } catch(e) { console.error(e); }
   submitBtn.disabled = false;
-  submitBtn.textContent = 'SAVE';
+  submitBtn.textContent = 'Save';
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
@@ -3728,7 +3730,7 @@ async function reloadGames() {
     document.getElementById('main').innerHTML = `<div class="error-state">
       <div class="empty-title">Couldn't load the schedule</div>
       <div class="empty-sub">${esc(err.message)}</div>
-      <button class="error-action" onclick="reloadGames()">TRY AGAIN</button>
+      <button class="error-action" onclick="reloadGames()">Try again</button>
     </div>`;
   }
 }
@@ -3771,7 +3773,7 @@ async function init() {
     document.getElementById('main').innerHTML = `<div class="error-state">
       <div class="empty-title">Couldn't load the schedule</div>
       <div class="empty-sub">${esc(err.message)}</div>
-      <button class="error-action" onclick="reloadGames()">TRY AGAIN</button>
+      <button class="error-action" onclick="reloadGames()">Try again</button>
     </div>`;
   }
 }
@@ -3789,17 +3791,54 @@ function closeTopSheet() {
   }
   return false;
 }
+let _focusBeforeSheet = null;
+function focusSheet(overlay) {
+  _focusBeforeSheet = document.activeElement;
+  const sheet = overlay.querySelector('.modal-sheet, .fp-sheet');
+  if (!sheet) return;
+  sheet.setAttribute('tabindex', '-1');
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  // Don't pop the keyboard on a phone just because a sheet opened.
+  setTimeout(() => { if (overlay.classList.contains('open') && !overlay.contains(document.activeElement)) sheet.focus({ preventScroll: true }); }, 30);
+}
 function initSheetBehaviour() {
   // Lock body scroll whenever a sheet is open, so dragging the scrim doesn't
   // scroll the list behind it.
-  const sync = () => document.body.classList.toggle('sheet-open', anySheetOpen());
+  const wasOpen = {};
+  const sync = () => {
+    document.body.classList.toggle('sheet-open', anySheetOpen());
+    OVERLAY_IDS.forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      const open = el.classList.contains('open');
+      if (open && !wasOpen[id]) focusSheet(el);
+      if (!open && wasOpen[id] && !anySheetOpen() && _focusBeforeSheet && document.contains(_focusBeforeSheet)) {
+        try { _focusBeforeSheet.focus({ preventScroll: true }); } catch(e) {}
+      }
+      wasOpen[id] = open;
+    });
+  };
   const obs = new MutationObserver(sync);
   OVERLAY_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && closeTopSheet()) e.preventDefault();
+    if (e.key === 'Escape' && closeTopSheet()) { e.preventDefault(); return; }
+    // Cards are divs with role=button: make Enter/Space actually press them.
+    const t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('[role="button"], .fav-card, .shared-card')) {
+      e.preventDefault(); t.click();
+    }
+    // Keep Tab inside an open sheet.
+    if (e.key === 'Tab' && anySheetOpen()) {
+      const ov = OVERLAY_IDS.map(id => document.getElementById(id)).filter(el => el && el.classList.contains('open')).pop();
+      const f = [...ov.querySelectorAll('a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"]), [onclick]')].filter(x => x.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !ov.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
   sync();
 }
@@ -3832,13 +3871,13 @@ init();
 <div class="fp-group">
   <div class="fp-label">Days</div>
   <div class="day-bar" id="dayBar">
-    <div class="day-chip" data-dow="0">Sun</div>
-    <div class="day-chip" data-dow="1">Mon</div>
-    <div class="day-chip" data-dow="2">Tue</div>
-    <div class="day-chip" data-dow="3">Wed</div>
-    <div class="day-chip" data-dow="4">Thu</div>
-    <div class="day-chip" data-dow="5">Fri</div>
-    <div class="day-chip" data-dow="6">Sat</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="0">Sun</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="1">Mon</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="2">Tue</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="3">Wed</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="4">Thu</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="5">Fri</div>
+    <div class="day-chip" role="button" tabindex="0" data-dow="6">Sat</div>
   </div>
 </div>
 
