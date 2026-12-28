@@ -1,15 +1,23 @@
 <!DOCTYPE html>
 
-<!-- v2026-07-31-multi-source-flights -->
+<!-- v2026-12-28-app -->
 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ballgame">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>⚾ PDX → Saturday MLB</title>
+<title>Take Me Out To The Ballgame</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -1185,6 +1193,166 @@ main, #favsView, #sharedView { max-width: 1180px; margin-inline: auto; }
              -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 /* The primary modal button broke into five line boxes on a narrow phone. */
 .fl-primary { flex-wrap: wrap; font-size: clamp(15px, 4.2vw, 18px); letter-spacing: 1px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HOME-SCREEN APP
+   ══════════════════════════════════════════════════════════════════════════ */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; font-size: 15px; }
+:root { --tabbar-h: 58px; }
+
+/* Header: clears the notch, holds title + three actions, tucks the chip rows
+   away while you scroll down. */
+.header {
+  padding: calc(env(safe-area-inset-top) + 10px) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+}
+.header-top { margin-bottom: 8px; gap: 10px; }
+.brand { min-width: 0; }
+.logo {
+  font-family: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  font-size: 22px; letter-spacing: .6px; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.subtitle { font-size: 12px; letter-spacing: 0; margin-top: 3px; font-family: 'DM Sans', system-ui, -apple-system, sans-serif; }
+.head-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.icon-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px;
+  background: var(--chip); border: 1px solid var(--line); color: var(--text);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 14px; cursor: pointer;
+}
+.icon-btn:active { transform: scale(.96); }
+.icon-btn .status-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; margin: 0; }
+.icon-btn .status-dot.ready { display: none; }
+.icon-btn.spinning svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.filter-count:not(:empty) {
+  background: var(--accent); color: #000; border-radius: 9px; min-width: 18px; height: 18px;
+  font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+}
+@media (max-width: 380px) { .icon-btn .btn-text { display: none; } }
+
+#headerFilters { transition: max-height .22s ease, opacity .18s ease; max-height: 120px; overflow: hidden; }
+.header.tucked #headerFilters { max-height: 0; opacity: 0; }
+.chip, .sort-chip { font-size: 13px; }
+
+/* Bottom tabs — reachable with a thumb. */
+.tab-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  display: flex; margin: 0; max-width: none;
+  background: rgba(13, 17, 23, .92);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border); border-bottom: none;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tab {
+  flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; height: var(--tabbar-h); padding: 0; background: none; border: none; border-bottom: none;
+  color: var(--muted); font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-size: 11px; letter-spacing: .2px; text-transform: none; cursor: pointer;
+}
+.tab.active { color: var(--accent); border-bottom: none; }
+.tab-count:not(:empty) {
+  position: absolute; top: 7px; left: calc(50% + 7px);
+  background: var(--accent2); color: #000; font-size: 10px; font-weight: 600;
+  min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+main, #favsView, #sharedView {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px) !important;
+  padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));
+}
+.fp-sheet, .modal-sheet { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.undo-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
+
+/* Two columns on a phone, with type you can read at arm's length. */
+@media (max-width: 719px) {
+  .games-grid, .skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .game-card { max-width: none; }
+}
+.game-card { border-radius: 12px; }
+.matchup { font-size: 22px; letter-spacing: .6px; }
+.card-meta { font-size: 12px; line-height: 1.45; margin-top: 3px; }
+.card-meta strong { font-weight: 500; }
+.card-verdict { padding: 9px 10px 0; }
+.v-pill, .cost-chip, .wn-badge { font-size: 10.5px; padding: 3px 7px; }
+.card-head { padding: 6px 10px 4px; }
+.card-flight { padding: 4px 10px; }
+.flight-badge { font-size: 12px; }
+.expedia-btn { font-size: 12px; min-height: 34px; }
+.card-timing { margin: 4px 8px 0; padding: 7px 9px; gap: 4px; }
+.t-label { font-size: 11px; letter-spacing: .2px; text-transform: none; }
+.t-val { font-size: 12.5px; }
+.card-price { padding: 6px 10px 10px; }
+.price-summary { font-size: 12px; }
+.price-best { font-size: 14px; }
+.price-age { font-size: 10.5px; }
+.date-divider { font-size: 15px; letter-spacing: .3px; padding: 14px 2px 8px; }
+.game-count { font-size: 11px; padding: 10px 2px 0; }
+
+/* Modal + sheets */
+.modal-matchup { font-size: 34px; }
+.modal-sub { font-size: 13px; }
+.mt-row .mt-label { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.mt-row .mt-val { font-size: 15px; }
+.fp-title { font-family: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif; font-size: 26px; letter-spacing: .6px; }
+.fp-label { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.fp-input { font-size: 16px; }
+#dayBar { display: flex; gap: 6px; margin: 0; flex-wrap: wrap; }
+#dayBar .day-chip { min-height: 38px; padding: 0 12px; font-size: 13px; }
+.modal-fav-btn, .modal-shared-btn, .modal-close {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 15px; letter-spacing: 0;
+  min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+}
+
+.fl-window { padding: 10px 14px; }
+.fl-window-row { font-size: 14px; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
+.fl-window-row b { font-weight: 500; }
+.fl-window-row em { font-style: normal; color: var(--muted); font-size: 12px; min-width: 52px; text-align: right; }
+.fl-window-note { font-size: 12px; }
+.fl-primary { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 16px; font-weight: 500; letter-spacing: 0; padding: 14px; }
+.fl-primary .fl-tag { font-size: 10.5px; }
+.fl-btn { font-size: 13px; min-height: 42px; display: flex; align-items: center; justify-content: center; }
+.fl-heading { font-size: 12px; text-transform: none; letter-spacing: 0; margin-top: 14px; }
+
+.price-list { display: flex; flex-direction: column; margin-bottom: 14px; }
+.price-row { display: grid; grid-template-columns: 64px 1fr auto 70px; align-items: center; gap: 8px;
+             padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.pr-amt { color: var(--accent); font-family: 'DM Mono', ui-monospace, Menlo, monospace; }
+.pr-who { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-when { color: var(--muted); font-size: 12px; }
+.pr-remove { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px;
+             font-size: 12px; min-height: 32px; cursor: pointer; }
+.pr-remove:active { color: var(--danger); border-color: var(--danger); }
+
+@media (min-width: 720px) {
+  .header { padding-left: max(14px, calc((100% - 1180px) / 2)); padding-right: max(14px, calc((100% - 1180px) / 2)); }
+  .tab-bar { justify-content: center; }
+  .tab { flex: 0 0 140px; }
+}
+
+.logo { font-size: 21px; }
+@media (max-width: 430px) { .icon-btn .btn-text { display: none; } }
+.card-meta { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; }
+.flight-badge { color: var(--muted); font-family: 'DM Sans', system-ui, -apple-system, sans-serif; }
+.expedia-btn { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-weight: 600; letter-spacing: 0; }
+.price-none { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; }
+@media (max-width: 430px) { .logo { font-size: 18.5px; letter-spacing: .3px; } }
+
+/* Prose in a proportional face; keep mono for times and numbers only. */
+.fp-label, .modal-sub, .mt-row .mt-label, .fl-heading, .fl-window-row span, .fl-foot,
+.fp-group label div, .fp-clear, .fp-apply, .fp-group > div[style*="font-size:9px"] {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
+}
+.fp-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.fp-group label div { font-size: 14px !important; }
+.fp-group label div + div { font-size: 12px !important; }
+.fp-clear, .fp-apply { font-size: 15px; letter-spacing: 0; min-height: 48px; border-radius: 12px; text-transform: none; }
+.fp-apply { background: var(--accent); color: #000; font-weight: 600; }
+.wn-badge { text-transform: none; font-weight: 500; }
+@media (max-width: 430px) {
+  .logo { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.02; font-size: 21px; }
+}
 </style>
 
 <script type="module">
@@ -1211,31 +1379,17 @@ main, #favsView, #sharedView { max-width: 1180px; margin-inline: auto; }
 </head>
 <body>
 
-<div class="header">
+<div class="header" id="header">
   <div class="header-top">
-    <div>
-      <div class="logo">⚾ Take Me Out To The Ballgame</div>
-      <div class="subtitle">MLB TRIP PLANNER</div>
+    <div class="brand">
+      <div class="logo">Take Me Out To The Ballgame</div>
+      <div class="subtitle" id="daySummary">Saturdays from PDX</div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
-      <div class="filter-panel-btn" id="fpBtn" onclick="openFilterPanel()">⚙ FILTERS</div>
-      <div class="filter-panel-btn" id="settingsBtn" onclick="openSettings()" style="margin-left:0;padding:3px 6px;" title="Settings">⚙</div>
-      <div class="status-dot loading" id="statusDot"></div>
+    <div class="head-actions">
+      <button class="icon-btn" id="refreshBtn" onclick="refreshAll()" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="status-dot loading" id="statusDot"></span></button>
+      <button class="icon-btn" id="fpBtn" onclick="openFilterPanel()" aria-label="Filters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="btn-text">Filters</span><span class="filter-count" id="filterCount"></span></button>
+      <button class="icon-btn" id="settingsBtn" onclick="openSettings()" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-  </div>
-  <div class="day-bar" id="dayBar">
-    <div class="day-chip active" data-dow="0">SUN</div>
-    <div class="day-chip active" data-dow="1">MON</div>
-    <div class="day-chip active" data-dow="2">TUE</div>
-    <div class="day-chip active" data-dow="3">WED</div>
-    <div class="day-chip active" data-dow="4">THU</div>
-    <div class="day-chip active" data-dow="5">FRI</div>
-    <div class="day-chip active" data-dow="6">SAT</div>
-  </div>
-  <div class="tab-bar">
-    <div class="tab active" id="tabGames" onclick="switchTab('games')">⚾ GAMES</div>
-    <div class="tab" id="tabFavs" onclick="switchTab('favs')">⭐ FAVORITES</div>
-    <div class="tab" id="tabShared" onclick="switchTab('shared')">🔗 SHARED</div>
   </div>
   <div id="headerFilters">
   <div class="filter-wrap">
@@ -1255,6 +1409,27 @@ main, #favsView, #sharedView { max-width: 1180px; margin-inline: auto; }
   <div class="skel-grid" id="bootSkeleton"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </main>
 
+<nav class="tab-bar" id="tabBar">
+  <button class="tab active" id="tabGames" onclick="switchTab('games')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7 4.5c2 2.2 2 12.8 0 15M17 4.5c-2 2.2-2 12.8 0 15"/></svg><span>Games</span></button>
+  <button class="tab" id="tabFavs" onclick="switchTab('favs')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg><span>Saved</span><span class="tab-count" id="favCount"></span></button>
+  <button class="tab" id="tabShared" onclick="switchTab('shared')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.4.2 4 1.8 4.5 4.5"/></svg><span>Group</span><span class="tab-count" id="sharedCount"></span></button>
+</nav>
+
+<div class="fp-overlay" id="nameOverlay" onclick="if(event.target===this)closeNameSheet()">
+  <div class="fp-sheet">
+    <div class="fp-handle"></div>
+    <div class="fp-title">Who's this?</div>
+    <div class="modal-sub" style="margin-bottom:14px;">Your name goes next to prices you log, so the group knows who found them. You only have to do this once.</div>
+    <div class="fp-group">
+      <input class="fp-input" id="nameInput" type="text" autocomplete="nickname" placeholder="Name">
+    </div>
+    <div class="fp-actions">
+      <button class="fp-clear" onclick="closeNameSheet()">Skip</button>
+      <button class="fp-apply" onclick="submitNameSheet()">Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal -->
 
 <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
@@ -1266,9 +1441,10 @@ main, #favsView, #sharedView { max-width: 1180px; margin-inline: auto; }
     <div class="modal-timing" id="mTiming"></div>
     <div class="modal-tz-note" id="mTzNote"></div>
     <div id="mFlights"></div>
-    <div class="modal-fav-btn" id="mFavBtn" onclick="toggleFavorite()">⭐ SAVE TO FAVORITES</div>
-    <div class="modal-shared-btn" id="mSharedBtn" onclick="toggleShared()">🔗 SHARE THIS GAME</div>
-    <div class="modal-close" onclick="closeModal()">CLOSE</div>
+    <div class="modal-fav-btn" id="mFavBtn" onclick="toggleFavorite()">Save</div>
+    <div class="modal-shared-btn" id="mSharedBtn" onclick="toggleShared()">Share with the group</div>
+    <div id="mPrices"></div>
+    <div class="modal-close" onclick="closeModal()">Close</div>
   </div>
 </div>
 
@@ -1321,28 +1497,32 @@ main, #favsView, #sharedView { max-width: 1180px; margin-inline: auto; }
 <div class="fp-overlay" id="settingsOverlay" onclick="settingsOutsideClick(event)">
   <div class="fp-sheet">
     <div class="fp-handle"></div>
-    <div class="fp-title">⚙ SETTINGS</div>
+    <div class="fp-title">Settings</div>
+    <div class="fp-group">
+      <div class="fp-label">Your name</div>
+      <input class="fp-input" id="settingName" type="text" autocomplete="nickname" placeholder="So the group knows who found a price">
+    </div>
     <div class="fp-group">
       <div class="fp-label">Time display</div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         <label style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;">
           <input type="radio" name="tzMode" value="et" id="tzModeEt">
           <div style="flex:1;">
-            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e6edf3;">All Eastern (ET)</div>
+            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#e6edf3;">All Eastern</div>
             <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:var(--muted);margin-top:2px;">Every time shown in ET</div>
           </div>
         </label>
         <label style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;">
           <input type="radio" name="tzMode" value="local" id="tzModeLocal">
           <div style="flex:1;">
-            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e6edf3;">Each location's local time</div>
-            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:var(--muted);margin-top:2px;">Leave PDX (PT), arrive (local), leave city (local), arrive PDX (PT), game time (local)</div>
+            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#e6edf3;">Local times (default)</div>
+            <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:var(--muted);margin-top:2px;">Portland time at home, stadium time at the game</div>
           </div>
         </label>
       </div>
     </div>
     <div class="fp-group">
-      <div class="fp-label">⏰ Buffer times (hours)</div>
+      <div class="fp-label">Buffers (hours)</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <div>
           <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--muted);margin-bottom:4px;">Arrive at city this many hours before game</div>
@@ -1604,8 +1784,8 @@ function backfillTzData(f) {
 function getTzMode() {
   try {
     const v = localStorage.getItem('mlb_tz_mode');
-    return (v === 'local') ? 'local' : 'et';
-  } catch(e) { return 'et'; }
+    return (v === 'et') ? 'et' : 'local';
+  } catch(e) { return 'local'; }
 }
 function setTzMode(mode) {
   try { localStorage.setItem('mlb_tz_mode', mode === 'local' ? 'local' : 'et'); } catch(e) {}
@@ -1635,6 +1815,7 @@ function openSettings() {
   document.getElementById('tzModeLocal').checked = (mode === 'local');
   document.getElementById('settingPreGame').value = getPreGameBuffer();
   document.getElementById('settingPostGame').value = getPostGameBuffer();
+  document.getElementById('settingName').value = whoAmI();
   document.getElementById('settingsOverlay').classList.add('open');
 }
 function closeSettings() {
@@ -1644,6 +1825,7 @@ function settingsOutsideClick(e) {
   if (e.target === document.getElementById('settingsOverlay')) closeSettings();
 }
 function saveSettings() {
+  setMyName(document.getElementById('settingName').value);
   const newMode = document.getElementById('tzModeLocal').checked ? 'local' : 'et';
   const oldMode = getTzMode();
   setTzMode(newMode);
@@ -1888,42 +2070,36 @@ function renderFlightsPanel(el, item, homeCity) {
   if (item && item.directDriveHours > 0) {
     const dest = encodeURIComponent(String(homeCity || ''));
     el.innerHTML = `
-      <a class="fl-primary" href="https://www.google.com/maps/dir/Portland+OR/${dest}" target="_blank" rel="noopener">🚗 DRIVING DIRECTIONS ↗</a>
-      <div class="fl-foot">No flight needed — this one's a drive from Portland.</div>`;
+      <a class="fl-primary" href="https://www.google.com/maps/dir/Portland+OR/${dest}" target="_blank" rel="noopener">Directions</a>
+      <div class="fl-foot">It's a drive.</div>`;
     return;
   }
   const fs = flightSearchForItem(item);
   if (!fs) {
     const fallback = safeUrl(item && item.expUrl);
     el.innerHTML = fallback
-      ? `<a class="fl-primary" href="${fallback}" target="_blank" rel="noopener">✈ SEARCH FLIGHTS ↗</a>
-         <div class="fl-foot">Saved before flight times were tracked — this link isn't time-filtered.</div>`
-      : `<div class="fl-foot">No flight info available for this game.</div>`;
+      ? `<a class="fl-primary" href="${fallback}" target="_blank" rel="noopener">Search flights</a>`
+      : `<div class="fl-foot">No start time yet, so no flights to search.</div>`;
     return;
   }
   const primary = fs.providers[0];
   const rest = fs.providers.slice(1);
   const overnight = fs.sameDayReturn ? '' :
-    `<div class="fl-window-note">⚠ Return flight is the next day (${formatShortDate(fs.retDate)}) — all searches are booked that way.</div>`;
+    `<div class="fl-window-note">Flying home ${formatShortDate(fs.retDate)}, the morning after.</div>`;
 
   el.innerHTML = `
     <div class="fl-window">
-      <div class="fl-window-title">Flight window we need</div>
-      <div class="fl-window-row"><span>Out ${formatShortDate(fs.outDate)} · land by</span><b>${esc(fs.landBy)}</b></div>
-      <div class="fl-window-row"><span>Back ${formatShortDate(fs.retDate)} · depart after</span><b>${esc(fs.departAfter)}</b></div>
+      <div class="fl-window-row"><span>Land by</span><b>${esc(fs.landBy)}</b><em>${formatShortDate(fs.outDate)}</em></div>
+      <div class="fl-window-row"><span>Fly home after</span><b>${esc(fs.departAfter)}</b><em>${formatShortDate(fs.retDate)}</em></div>
       ${overnight}
     </div>
-    <div class="fl-heading">Search flights</div>
     <a class="fl-primary" href="${safeUrl(primary.url)}" target="_blank" rel="noopener">
-      ✈ ${esc(primary.name.toUpperCase())} ↗ <span class="fl-tag">TIME-FILTERED</span>
+      ${esc(primary.name)} <span class="fl-tag">times set</span>
     </a>
     <div class="fl-grid">
       ${rest.map(p => `<a class="fl-btn" href="${safeUrl(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`).join('')}
     </div>
-    <div class="fl-foot">
-      Google Flights opens pre-filtered to arrivals before ${esc(fs.landBy)} and returns after ${esc(fs.departAfter)}.<br>
-      The rest open on the right dates and route — set times there yourself.
-    </div>`;
+    `;
 }
 
 function openModal(matchup, dateLabel, flightStr, expUrl, gameId, homeTZ, gameStartUTCmsStr, flightHoursStr, driveMinutesStr, directDriveHoursStr, destIata, homeCity) {
@@ -1948,8 +2124,8 @@ function openModal(matchup, dateLabel, flightStr, expUrl, gameId, homeTZ, gameSt
   document.getElementById('mMatchup').textContent = matchup;
   // Subline: for driving trips, show drive hours instead of flight + airport drive
   const subline = t.isDriving
-    ? `${dateLabel} · 🚗 ${directDriveHours}h drive from PDX`
-    : `${dateLabel} · ✈ PDX ${flightStr} · 🚗 ${driveMinutes}min`;
+    ? `${dateLabel} · ${directDriveHours}h drive`
+    : `${dateLabel} · ${String(flightStr).replace('~','')} flight · ${driveMinutes} min to the park`;
   document.getElementById('mSub').textContent = subline;
   // Same verdict + route-cost read as the card, on the screen you decide from.
   const mv = document.getElementById('mVerdict');
@@ -1958,7 +2134,7 @@ function openModal(matchup, dateLabel, flightStr, expUrl, gameId, homeTZ, gameSt
     const cost = t.isDriving ? null : routeCost(destIata);
     mv.innerHTML = `<span class="v-pill ${verdict.cls}">${verdict.label}</span>`
       + (cost ? `<span class="cost-chip ${COST_TIERS[cost.tier].cls}">${COST_TIERS[cost.tier].label} ROUTE</span>` : '')
-      + (cost && cost.wn ? `<span class="wn-badge">WN USUALLY CHEAPEST</span>` : '');
+      + (cost && cost.wn ? `<span class="wn-badge">Check Southwest</span>` : '');
   }
   // Labels also change for driving trips
   const leaveLabel = t.isDriving ? 'Leave PDX (drive)' : 'Flight departs PDX';
@@ -1985,11 +2161,10 @@ function openModal(matchup, dateLabel, flightStr, expUrl, gameId, homeTZ, gameSt
   // blocks read as the app contradicting itself.
   const tzNote = document.getElementById('mTzNote');
   if (tzNote) {
-    tzNote.textContent = getTzMode() === 'et'
-      ? 'Times above in Eastern. Flight window below is local airport time — what the airline quotes.'
-      : 'Times above in each location\u2019s local time, same basis the airline quotes.';
+    tzNote.textContent = getTzMode() === 'et' ? 'Flight times below are local to each airport.' : '';
   }
   renderFlightsPanel(document.getElementById('mFlights'), currentModalGame, homeCity);
+  renderPriceHistory(gameId);
   updateFavBtn(isFavorited(gameId));
   updateSharedBtn(isShared(gameId));
   document.getElementById('modalOverlay').classList.add('open');
@@ -2060,7 +2235,7 @@ async function getSeasonEndDate(year) {
 }
 
 // ─── FETCH GAMES ──────────────────────────────────────────────────────────────
-let activeDays = new Set([0,1,2,3,4,5,6]); // all days default, UI will toggle SAT-only highlight
+let activeDays = new Set([6]);   // Saturday by default; restored from the saved view
 
 // Every date between two YYYY-MM-DD strings whose day-of-week is in dowSet.
 // Built at UTC noon so daylight-saving shifts can never move a date across a day.
@@ -2259,8 +2434,7 @@ function buildCard(dateStr, game) {
   const tripStr = isDriving
     ? `~${directDrive}h drive`
     : (flightHours < 1 ? `~${Math.round(flightHours*60)}m` : `~${flightHours}h`);
-  const tripIcon = isDriving ? '🚗' : '✈';
-  const flightBadge = `${tripIcon}${tripStr}`;
+  const flightBadge = isDriving ? `${directDrive}h drive` : `${tripStr.replace('~','')} flight`;
   const flightStr = isDriving ? `🚗 ${directDrive}h drive` : (flightHours < 1 ? `~${Math.round(flightHours*60)}m` : `~${flightHours}h`);
   // Multi-source search, with the trip's real dates and time window baked in.
   // A game with no published start time yields null timestamps; without this
@@ -2283,10 +2457,10 @@ function buildCard(dateStr, game) {
   // Keep the same yellow chip style; clicking opens Google Maps to the stadium city.
   // For flights it goes straight to the time-filtered Google Flights search.
   const flightBtnHtml = isDriving
-    ? `<a class="expedia-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(homeCity)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Driving directions">🚗</a>`
+    ? `<a class="expedia-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(homeCity)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Driving directions">Map</a>`
     : bestUrl
-      ? `<a class="expedia-btn" href="${bestUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Google Flights, filtered to this trip's times">✈$</a>`
-      : `<span class="expedia-btn is-disabled" title="Start time not announced yet">✈ TBD</span>`;
+      ? `<a class="expedia-btn" href="${bestUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Google Flights, filtered to this trip's times">Flights</a>`
+      : `<span class="expedia-btn is-disabled" title="Start time not announced yet">TBD</span>`;
   const dayFlag = s => s ? ` <span class="day-flag">${s}</span>` : '';
 
   // The one thing the card never said out loud: is this trip actually doable?
@@ -2296,7 +2470,7 @@ function buildCard(dateStr, game) {
     ? `<span class="cost-chip ${COST_TIERS[cost.tier].cls}" title="US DOT average fare paid on PDX–${homeIATA}. A route-cost index, not a quote.">${COST_TIERS[cost.tier].label}</span>`
     : '';
   const wnBadge = (cost && cost.wn)
-    ? `<span class="wn-badge" title="DOT data shows Southwest is usually the lowest-fare carrier here, and Southwest fares don't appear on Google Flights, Kayak or the OTAs.">WN</span>`
+    ? `<span class="wn-badge" title="Southwest is usually cheapest here and isn’t on Google Flights. DOT data shows Southwest is usually the lowest-fare carrier here, and Southwest fares don't appear on Google Flights, Kayak or the OTAs.">WN</span>`
     : '';
 
   // Inline card (small) — pass extra fields to openModal so the modal/share/fav
@@ -2326,7 +2500,7 @@ function buildCard(dateStr, game) {
         <div class="price-summary" data-price-summary="${game.gamePk}"></div>
         <div class="price-entry">
           <span class="p-label">$</span>
-          <input class="p-input" type="text" inputmode="decimal" placeholder="log a round-trip price"
+          <input class="p-input" type="text" inputmode="decimal" placeholder="add a price"
             data-price-key="${inputId}"
             aria-label="Round-trip price per person you found for ${matchup}"
             onclick="event.stopPropagation()"
@@ -2351,6 +2525,27 @@ function hydratePrices(root) {
   });
 }
 
+let _pendingPrice = null;
+function openNameSheet() {
+  document.getElementById('nameInput').value = '';
+  document.getElementById('nameOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('nameInput').focus(), 80);
+}
+function closeNameSheet() {
+  document.getElementById('nameOverlay').classList.remove('open');
+  try { sessionStorage.setItem('mlb_name_skipped', '1'); } catch(e) {}
+  flushPendingPrice();
+}
+function submitNameSheet() {
+  setMyName(document.getElementById('nameInput').value);
+  document.getElementById('nameOverlay').classList.remove('open');
+  flushPendingPrice();
+}
+function flushPendingPrice() {
+  const p = _pendingPrice; _pendingPrice = null;
+  if (p) logPriceReport(p.id, p.clean).then(() => refreshPriceCells());
+}
+
 function savePrice(key, val) {
   const clean = String(val || '').replace(/[^0-9.]/g, '');
   try { clean ? localStorage.setItem(key, clean) : localStorage.removeItem(key); } catch(e){}
@@ -2358,7 +2553,14 @@ function savePrice(key, val) {
   const id = String(key).replace(/^price-/, '');
   const g = allGames.find(x => String(x.gameId) === id);
   if (g) g.savedPrice = clean;
-  if (clean) logPriceReport(id, clean).then(() => refreshPriceCells());
+  if (clean) {
+    if (!whoAmI() && !sessionStorage.getItem('mlb_name_skipped')) {
+      _pendingPrice = { id, clean };
+      openNameSheet();
+    } else {
+      logPriceReport(id, clean).then(() => refreshPriceCells());
+    }
+  }
   if (activeFilters.maxPrice) render(); else refreshPriceCells();
 }
 
@@ -2530,7 +2732,7 @@ function buildSortChips() {
   bar.innerHTML = SORTS.map(([k, label]) =>
     `<button class="sort-chip${k === activeSort ? ' active' : ''}" data-sort="${k}">${label}</button>`).join('');
   bar.querySelectorAll('.sort-chip').forEach(c => {
-    c.onclick = () => { activeSort = c.dataset.sort; buildSortChips(); render(); };
+    c.onclick = () => { activeSort = c.dataset.sort; buildSortChips(); saveView(); render(); };
   });
 }
 function clearAllFilters() {
@@ -2551,10 +2753,12 @@ function buildFilterChips(codes) {
   div.className = 'divider-pill';
   bar.appendChild(div);
 
+  for (const c of [...selectedCodes]) if (!codes.has(c)) selectedCodes.delete(c);
+  allChip.classList.toggle('active', selectedCodes.size === 0);
   const sorted = [...codes].sort();
   for (const code of sorted) {
     const chip = document.createElement('div');
-    chip.className = 'chip';
+    chip.className = 'chip' + (selectedCodes.has(code) ? ' active' : '');
     chip.textContent = code;
     chip.addEventListener('click', () => {
       if (selectedCodes.has(code)) {
@@ -2566,6 +2770,7 @@ function buildFilterChips(codes) {
         allChip.classList.remove('active');
       }
       if (selectedCodes.size === 0) allChip.classList.add('active');
+      saveView();
       render();
     });
     bar.appendChild(chip);
@@ -2577,6 +2782,7 @@ function buildFilterChips(codes) {
     selectedCodes.clear();
     document.querySelectorAll('#filterBar .chip').forEach(c => c.classList.remove('active'));
     allChip.classList.add('active');
+    saveView();
     render();
   };
 }
@@ -2616,6 +2822,9 @@ function openFilterPanel() {
   document.getElementById('fpStartTo').value       = activeFilters.startTo    || '';
   document.getElementById('fpSameDayOnly').checked = !!activeFilters.sameDayOnly;
   buildMonthChips();
+  pendingDays = new Set(activeDays);
+  bindDayChips();
+  paintDayChips();
   document.getElementById('fpOverlay').classList.add('open');
 }
 function fpOutsideClick(e) {
@@ -2633,7 +2842,10 @@ function clearFilters() {
   buildMonthChips();
   updateFilterBtn();
   document.getElementById('fpOverlay').classList.remove('open');
-  render();
+  const daysChanged = !sameSet(activeDays, new Set([6]));
+  activeDays = new Set([6]); pendingDays = new Set([6]);
+  paintDayChips(); updateDaySummary(); saveView();
+  if (daysChanged) reloadGames(); else render();
 }
 function applyFilters() {
   // Read selected months from chips
@@ -2657,13 +2869,17 @@ function applyFilters() {
   };
   updateFilterBtn();
   document.getElementById('fpOverlay').classList.remove('open');
-  render();
+  const daysChanged = !sameSet(activeDays, pendingDays);
+  activeDays = new Set(pendingDays);
+  updateDaySummary(); saveView();
+  if (daysChanged) reloadGames(); else render();
 }
 function updateFilterBtn() {
   const hasAny = Object.values(activeFilters).some(v => v !== null && v !== '');
   const btn = document.getElementById('fpBtn');
   btn.classList.toggle('has-filters', hasAny);
-  btn.textContent = hasAny ? '⚙ FILTERS ●' : '⚙ FILTERS';
+  const n = Object.values(activeFilters).filter(v => v !== null && v !== '' && v !== undefined).length;
+  document.getElementById('filterCount').textContent = n ? String(n) : '';
 }
 
 // Convert "HH:MM" time string to minutes since midnight for comparison
@@ -2738,10 +2954,10 @@ function toggleFavorite() {
 function updateFavBtn(saved) {
   const btn = document.getElementById('mFavBtn');
   if (saved) {
-    btn.textContent = '⭐ SAVED — TAP TO REMOVE';
+    btn.textContent = 'Saved ✓';
     btn.classList.add('saved');
   } else {
-    btn.textContent = '⭐ SAVE TO FAVORITES';
+    btn.textContent = 'Save';
     btn.classList.remove('saved');
   }
 }
@@ -2750,7 +2966,7 @@ function renderFavs() {
   const favs = getFavorites();
   const el = document.getElementById('favsContent');
   if (!favs.length) {
-    el.innerHTML = '<div class="fav-empty">No favorites yet.<br>Open any game card and tap<br>⭐ Save to Favorites.</div>';
+    el.innerHTML = '<div class="fav-empty">Nothing saved yet.<br>Open a game and tap Save.</div>';
     return;
   }
   const mode = getTzMode();
@@ -2776,20 +2992,20 @@ function renderFavs() {
     const isDriving = (f.directDriveHours && f.directDriveHours > 0);
     const driveStr = isDriving
       ? ''
-      : ((f.driveMinutes != null) ? (' · 🚗 ' + f.driveMinutes + 'min') : '');
-    const endStr = gameEnd ? (' · 🏁 ' + gameEnd + (endTZ ? ' ' + endTZ : '')) : '';
-    const landStr = landInCity ? ((isDriving ? ' · 🅿️ ' : ' · 🛬 ') + landInCity + (landTZ ? ' ' + landTZ : '')) : '';
+      : '';
+    const endStr = '';
+    const landStr = '';
     const tripLabel = isDriving
-      ? `🚗 ${esc(f.directDriveHours)}h drive`
-      : `✈ PDX ${esc(f.flightStr || (f.flightHours ? '~' + f.flightHours + 'h' : ''))}`;
+      ? `${esc(f.directDriveHours)}h drive`
+      : `${esc(String(f.flightStr || (f.flightHours ? f.flightHours + 'h' : '')).replace('~',''))} flight`;
     // Rebuild the flight search from raw data so the links pick up the current
     // buffer settings and the correct (possibly next-day) return date.
     const fs = flightSearchForItem(f);
     const gid = escJs(f.gameId);
     const links = isDriving
-      ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🚗 Directions ↗</a>`
+      ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Directions</a>`
       : fs
-        ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}${i === 0 ? ' ⏱' : ''}</a>`).join('')
+        ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}</a>`).join('')
         : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✈ Flights ↗</a>` : '');
     return `
     <div class="fav-card" id="fav-card-${esc(f.gameId)}" onclick="openFavDetail('${gid}')">
@@ -2808,7 +3024,7 @@ function renderFavs() {
       </div>
       <div class="fav-links fl-row-compact">${links}</div>
       <div class="fav-footer">
-        <button class="fav-share-btn" id="fav-share-${esc(f.gameId)}" onclick="event.stopPropagation();shareFavGame('${gid}')">🔗 ${isShared(f.gameId) ? 'SHARED' : 'SHARE'}</button>
+        <button class="fav-share-btn" id="fav-share-${esc(f.gameId)}" onclick="event.stopPropagation();shareFavGame('${gid}')">${isShared(f.gameId) ? 'Shared ✓' : 'Share'}</button>
         <div class="fav-price-wrap">
           <span class="fav-price-label">$</span>
           <input class="fav-price-input" type="text" inputmode="decimal" placeholder="price"
@@ -2833,7 +3049,7 @@ function removeFav(gameId) {
 
 function updateFavTab() {
   const count = getFavorites().length;
-  document.getElementById('tabFavs').textContent = count > 0 ? `⭐ FAVORITES (${count})` : '⭐ FAVORITES';
+  document.getElementById('favCount').textContent = count > 0 ? String(count) : '';
 }
 
 // ── TAB SWITCHING ──
@@ -2844,10 +3060,10 @@ function switchTab(tab) {
   document.getElementById('favsView').style.display = tab === 'favs' ? '' : 'none';
   document.getElementById('sharedView').style.display = tab === 'shared' ? '' : 'none';
   document.getElementById('headerFilters').style.display = tab === 'games' ? '' : 'none';
-  document.getElementById('dayBar').style.display = tab === 'games' ? '' : 'none';
+  window.scrollTo(0, 0);
   if (tab === 'favs') renderFavs();
   if (tab === 'shared') {
-    document.getElementById('sharedContent').innerHTML = '<div class="shared-loading">⏳ Loading…</div>';
+    document.getElementById('sharedContent').innerHTML = '<div class="shared-loading">Loading…</div>';
     getSharedGames().then(() => { renderShared(); updateSharedTab(); });
   }
 }
@@ -2864,10 +3080,28 @@ function switchTab(tab) {
 // Stored one doc per observation in `priceReports`. Reads are capped; this
 // collection grows forever, unlike sharedGames.
 let priceCache = {};        // gameId -> { best, bestBy, latest, latestAt, count }
+let priceEntries = {};      // gameId -> [{ docId, roundTrip, foundBy, foundAt }]
 const PRICE_FETCH_LIMIT = 300;
 
 function whoAmI() {
   try { return (localStorage.getItem('mlb_last_shared_by') || '').trim(); } catch(e) { return ''; }
+}
+function setMyName(v) {
+  const name = String(v || '').trim().slice(0, 40);
+  try { name ? localStorage.setItem('mlb_last_shared_by', name) : localStorage.removeItem('mlb_last_shared_by'); } catch(e) {}
+}
+function myPriceIds() {
+  try { return new Set(JSON.parse(localStorage.getItem('mlb_my_price_ids') || '[]')); } catch(e) { return new Set(); }
+}
+function rememberMyPriceId(id) {
+  const ids = myPriceIds(); ids.add(id);
+  try { localStorage.setItem('mlb_my_price_ids', JSON.stringify([...ids].slice(-500))); } catch(e) {}
+}
+function rebuildPriceAgg(gameId) {
+  const list = priceEntries[gameId] || [];
+  let agg = null;
+  list.forEach(r => { agg = foldPriceReport(agg, r); });
+  if (agg) priceCache[gameId] = agg; else delete priceCache[gameId];
 }
 
 function foldPriceReport(agg, r) {
@@ -2889,13 +3123,16 @@ async function loadPriceReports() {
       ? query(collection(window.db, 'priceReports'), orderBy('foundAt', 'desc'), limit(PRICE_FETCH_LIMIT))
       : query(collection(window.db, 'priceReports'), orderBy('foundAt', 'desc'));
     const snap = await getDocs(q);
-    const next = {};
+    const next = {}, entries = {};
     snap.docs.forEach(d => {
       const r = d.data();
       const id = String(r.gameId || '');
-      if (id) next[id] = foldPriceReport(next[id], r);
+      if (!id) return;
+      next[id] = foldPriceReport(next[id], r);
+      (entries[id] = entries[id] || []).push({ docId: d.id, roundTrip: Number(r.roundTrip), foundBy: r.foundBy || '', foundAt: Number(r.foundAt) || 0 });
     });
     priceCache = next;
+    priceEntries = entries;
   } catch(e) {
     // Offline, or the collection doesn't exist yet. Local prices still work.
     console.warn('Price log unavailable:', e && e.message);
@@ -2914,12 +3151,58 @@ async function logPriceReport(gameId, amount) {
     foundBy: whoAmI(),
     foundAt: Date.now(),
   };
-  priceCache[String(gameId)] = foldPriceReport(priceCache[String(gameId)], rec);
+  const entry = { docId: 'local-' + rec.foundAt, roundTrip: rec.roundTrip, foundBy: rec.foundBy, foundAt: rec.foundAt };
+  (priceEntries[rec.gameId] = priceEntries[rec.gameId] || []).unshift(entry);
+  rememberMyPriceId(entry.docId);
+  rebuildPriceAgg(rec.gameId);
   if (!window.db || !window.firestoreFns || !window.firestoreFns.addDoc) return;
   try {
     const { addDoc, collection } = window.firestoreFns;
-    await addDoc(collection(window.db, 'priceReports'), rec);
+    const ref = await addDoc(collection(window.db, 'priceReports'), rec);
+    if (ref && ref.id) { entry.docId = ref.id; rememberMyPriceId(ref.id); }
   } catch(e) { console.warn('Could not save price to the group log:', e && e.message); }
+}
+
+// Mistyped a price? Remove your entry. (Re-type it on the card to log the right one.)
+async function removePriceEntry(gameId, docId) {
+  const list = priceEntries[gameId] || [];
+  const i = list.findIndex(e => e.docId === docId);
+  if (i < 0) return;
+  list.splice(i, 1);
+  rebuildPriceAgg(gameId);
+  try {
+    const local = localStorage.getItem('price-' + gameId);
+    if (local && !list.some(e => myPriceIds().has(e.docId))) localStorage.removeItem('price-' + gameId);
+  } catch(e) {}
+  const g = allGames.find(x => String(x.gameId) === String(gameId));
+  if (g) { try { g.savedPrice = localStorage.getItem('price-' + gameId) || ''; } catch(e) {} }
+  renderPriceHistory(gameId);
+  hydratePrices(document.getElementById('main'));
+  if (!docId.startsWith('local-') && window.db && window.firestoreFns && window.firestoreFns.deleteDoc) {
+    try {
+      const { deleteDoc, doc } = window.firestoreFns;
+      await deleteDoc(doc(window.db, 'priceReports', docId));
+    } catch(e) { console.warn('Could not remove price:', e && e.message); }
+  }
+}
+
+function renderPriceHistory(gameId) {
+  const el = document.getElementById('mPrices');
+  if (!el) return;
+  const list = (priceEntries[String(gameId)] || []).slice().sort((a, b) => b.foundAt - a.foundAt);
+  if (!list.length) { el.innerHTML = ''; return; }
+  const me = whoAmI(), mine = myPriceIds();
+  const fmt = t => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  el.innerHTML = `<div class="fl-heading">Prices the group found</div>
+    <div class="price-list">` + list.slice(0, 12).map(e => {
+      const own = mine.has(e.docId) || (me && e.foundBy === me);
+      return `<div class="price-row">
+        <span class="pr-amt">$${esc(e.roundTrip)}</span>
+        <span class="pr-who">${esc(e.foundBy || 'someone')}</span>
+        <span class="pr-when">${esc(fmt(e.foundAt))}</span>
+        ${own ? `<button class="pr-remove" onclick="removePriceEntry('${escJs(gameId)}','${escJs(e.docId)}')">Remove</button>` : '<span class="pr-remove-gap"></span>'}
+      </div>`;
+    }).join('') + `</div>`;
 }
 
 // How fresh is the group's best price? Knowing a number is three weeks old
@@ -2936,7 +3219,7 @@ function priceAgeInfo(latestAt) {
 
 function priceSummaryHtml(gameId) {
   const a = priceCache[String(gameId)];
-  if (!a) return `<span class="price-none">nobody has checked</span>`;
+  if (!a) return `<span class="price-none">no price yet</span>`;
   const age = priceAgeInfo(a.latestAt);
   const by = a.bestBy ? ` <span class="price-by">${esc(a.bestBy)}</span>` : '';
   // best is the lowest ever logged; latest is the most recent check. If the most
@@ -3045,10 +3328,10 @@ function updateSharedBtn(saved) {
   const btn = document.getElementById('mSharedBtn');
   if (!btn) return;
   if (saved) {
-    btn.textContent = '🔗 SHARED — TAP TO REMOVE';
+    btn.textContent = 'Shared with the group ✓';
     btn.classList.add('saved');
   } else {
-    btn.textContent = '🔗 SHARE THIS GAME';
+    btn.textContent = 'Share with the group';
     btn.classList.remove('saved');
   }
 }
@@ -3067,7 +3350,7 @@ async function shareFavGame(gameId) {
       sharedGamesCache = sharedGamesCache.filter(g => g.fbId !== existing.fbId);
       const btn = document.getElementById('fav-share-' + gameId);
       if (btn) {
-        btn.textContent = '🔗 SHARE';
+        btn.textContent = 'Share';
         btn.classList.remove('shared-active');
       }
       updateSharedTab();
@@ -3081,7 +3364,7 @@ async function shareFavGame(gameId) {
 
 function updateSharedTab() {
   const count = sharedGamesCache.length;
-  document.getElementById('tabShared').textContent = count > 0 ? `🔗 SHARED (${count})` : '🔗 SHARED';
+  document.getElementById('sharedCount').textContent = count > 0 ? String(count) : '';
 }
 
 // ── renderShared: ORIGINAL simple version. No DOM manipulation tricks.
@@ -3089,7 +3372,7 @@ function updateSharedTab() {
 function renderShared() {
   const el = document.getElementById('sharedContent');
   if (!sharedGamesCache.length) {
-    el.innerHTML = '<div class="shared-empty">No shared games yet.<br>Open any game card and tap<br>🔗 Share This Game.</div>';
+    el.innerHTML = '<div class="shared-empty">Nobody’s shared a game yet.<br>Open one and tap Share with the group.</div>';
     return;
   }
   const mode = getTzMode();
@@ -3118,19 +3401,19 @@ function renderShared() {
       startDisplay = f.startDisplay || '';
     }
     const isDriving = (f.directDriveHours && f.directDriveHours > 0);
-    const startLine = startDisplay ? ` · 🕒 ${startDisplay}${startTZ ? ' ' + startTZ : ''}` : '';
-    const endLine = gameEnd ? ` · 🏁 ${gameEnd}${endTZ ? ' ' + endTZ : ''}` : '';
-    const driveLine = isDriving ? '' : ((f.driveMinutes != null) ? ` · 🚗 ${f.driveMinutes}min` : '');
-    const landLine = landInCity ? ((isDriving ? ' · 🅿️ ' : ' · 🛬 ') + landInCity + (landTZ ? ' ' + landTZ : '')) : '';
+    const startLine = startDisplay ? ` · first pitch ${startDisplay}${startTZ ? ' ' + startTZ : ''}` : '';
+    const endLine = '';
+    const driveLine = '';
+    const landLine = '';
     const tripLabel = isDriving
-      ? `🚗 ${esc(f.directDriveHours)}h drive`
-      : `✈ PDX ${esc(f.flightStr || (f.flightHours ? '~' + f.flightHours + 'h' : ''))}`;
+      ? `${esc(f.directDriveHours)}h drive`
+      : `${esc(String(f.flightStr || (f.flightHours ? f.flightHours + 'h' : '')).replace('~',''))} flight`;
     const fs = flightSearchForItem(f);
     const fid = escJs(f.fbId);
     const links = isDriving
-      ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🚗 Directions ↗</a>`
+      ? `<a class="fl-btn" href="https://www.google.com/maps/dir/Portland+OR/${encodeURIComponent(f.homeCity || '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Directions</a>`
       : fs
-        ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}${i === 0 ? ' ⏱' : ''}</a>`).join('')
+        ? fs.providers.map((p, i) => `<a class="fl-btn${i === 0 ? ' fl-btn-primary' : ''}" href="${safeUrl(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"${i === 0 ? ' title="Filtered to this trip\'s times"' : ''}>${esc(p.name)}</a>`).join('')
         : (safeUrl(f.expUrl) ? `<a class="fl-btn" href="${safeUrl(f.expUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✈ Flights ↗</a>` : '');
 
     return `
@@ -3254,7 +3537,7 @@ async function submitSharePrompt() {
   try {
     const favBtn = document.getElementById('fav-share-' + gameId);
     if (favBtn) {
-      favBtn.textContent = '🔗 SHARED';
+      favBtn.textContent = 'Shared ✓';
       favBtn.classList.add('shared-active');
     }
   } catch(e) { console.error(e); }
@@ -3327,43 +3610,105 @@ async function submitSharedEdit() {
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 function initDayChips() {
   buildSortChips();
-  // Default: only Saturday active
-  activeDays = new Set([6]);
-  document.querySelectorAll('.day-chip').forEach(chip => {
-    const dow = parseInt(chip.dataset.dow);
-    if (dow === 6) {
-      chip.classList.add('active');
-    } else {
-      chip.classList.remove('active');
-    }
-    chip.addEventListener('click', () => {
-      if (activeDays.has(dow)) {
-        if (activeDays.size === 1) return; // keep at least one
-        activeDays.delete(dow);
-        chip.classList.remove('active');
-      } else {
-        activeDays.add(dow);
-        chip.classList.add('active');
-      }
-      reloadGames();
-    });
-  });
+  bindDayChips();
+  updateDaySummary();
 }
+// The day chips live in the filter sheet, which is parsed after this script, so
+// bind them when the sheet first opens rather than at startup.
+function bindDayChips() {
+  document.querySelectorAll('#dayBar .day-chip').forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = '1';
+    const dow = parseInt(chip.dataset.dow);
+    chip.onclick = () => {
+      if (pendingDays.has(dow)) {
+        if (pendingDays.size === 1) return;   // keep at least one
+        pendingDays.delete(dow);
+      } else {
+        pendingDays.add(dow);
+      }
+      paintDayChips();
+    };
+  });
+  paintDayChips();
+}
+let pendingDays = new Set([6]);
+function paintDayChips() {
+  document.querySelectorAll('#dayBar .day-chip').forEach(chip =>
+    chip.classList.toggle('active', pendingDays.has(parseInt(chip.dataset.dow))));
+}
+function sameSet(a, b) { return a.size === b.size && [...a].every(x => b.has(x)); }
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function updateDaySummary() {
+  const el = document.getElementById('daySummary');
+  if (!el) return;
+  const d = [...activeDays].sort();
+  let txt;
+  if (d.length === 7) txt = 'Every day';
+  else if (d.length === 1) txt = ['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][d[0]];
+  else if (d.join() === '0,6') txt = 'Weekends';
+  else txt = d.map(i => DAY_NAMES[i]).join(', ');
+  el.textContent = txt + ' from PDX';
+}
+
+// ─── REMEMBERED VIEW ──────────────────────────────────────────────────────────
+// Filters, sort, teams and days survive closing the app.
+function saveView() {
+  const f = Object.assign({}, activeFilters);
+  if (f.months instanceof Set) f.months = [...f.months];
+  try {
+    localStorage.setItem('mlb_view_v1', JSON.stringify({
+      days: [...activeDays], sort: activeSort, teams: [...selectedCodes], filters: f,
+    }));
+  } catch(e) {}
+}
+function loadView() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem('mlb_view_v1') || 'null'); } catch(e) {}
+  if (!v) return;
+  if (Array.isArray(v.days) && v.days.length) activeDays = new Set(v.days.filter(d => d >= 0 && d <= 6));
+  if (!activeDays.size) activeDays = new Set([6]);
+  if (SORTS.some(([k]) => k === v.sort)) activeSort = v.sort;
+  if (Array.isArray(v.teams)) selectedCodes = new Set(v.teams.map(String));
+  if (v.filters && typeof v.filters === 'object') {
+    activeFilters = v.filters;
+    if (Array.isArray(activeFilters.months)) activeFilters.months = activeFilters.months.length ? new Set(activeFilters.months) : null;
+  }
+}
+
+// ─── REFRESH ──────────────────────────────────────────────────────────────────
+// A home-screen app has no reload button and can sit in the background for days.
+let lastLoadedAt = 0;
+async function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  if (btn) btn.classList.add('spinning');
+  try {
+    await reloadGames();
+    await Promise.all([
+      getSharedGames().then(() => { updateSharedTab(); if (document.getElementById('tabShared').classList.contains('active')) renderShared(); }),
+      loadPriceReports().then(() => refreshPriceCells()),
+    ]);
+  } finally {
+    if (btn) btn.classList.remove('spinning');
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && lastLoadedAt && Date.now() - lastLoadedAt > 60 * 60 * 1000) {
+    refreshAll();
+  }
+});
 
 async function reloadGames() {
   const dot = document.getElementById('statusDot');
   dot.className = 'status-dot loading';
   document.getElementById('main').innerHTML = `<div class="skel-grid">${'<div class="skel"></div>'.repeat(6)}</div>`;
-  selectedCodes.clear();
-  document.querySelectorAll('#filterBar .chip').forEach(c => c.classList.remove('active'));
-  document.getElementById('allChip').classList.add('active');
   try {
     const games = await fetchGamesByDays(activeDays);
     dot.className = 'status-dot ready';
     if (!games.length) {
       document.getElementById('main').innerHTML = `<div class="empty-state">
         <div class="empty-title">No games on those days</div>
-        <div class="empty-sub">Try selecting more days at the top.</div>
+        <div class="empty-sub">Try adding more days in Filters.</div>
       </div>`;
       return;
     }
@@ -3377,6 +3722,7 @@ async function reloadGames() {
     }
     buildFilterChips(codes);
     render();
+    lastLoadedAt = Date.now();
   } catch(err) {
     dot.className = 'status-dot error';
     document.getElementById('main').innerHTML = `<div class="error-state">
@@ -3388,7 +3734,10 @@ async function reloadGames() {
 }
 
 async function init() {
+  loadView();
+  pendingDays = new Set(activeDays);
   initDayChips();
+  updateFilterBtn();
   const dot = document.getElementById('statusDot');
   try {
     const games = await fetchGamesByDays(activeDays);
@@ -3413,6 +3762,7 @@ async function init() {
 
     buildFilterChips(codes);
     render();
+    lastLoadedAt = Date.now();
     updateFavTab();
     getSharedGames().then(() => updateSharedTab());
     loadPriceReports().then(() => refreshPriceCells());
@@ -3427,13 +3777,13 @@ async function init() {
 }
 
 // ─── SHEET BEHAVIOUR ──────────────────────────────────────────────────────────
-const OVERLAY_IDS = ['modalOverlay','fpOverlay','settingsOverlay','sharePromptOverlay','editSharedOverlay'];
+const OVERLAY_IDS = ['modalOverlay','fpOverlay','settingsOverlay','sharePromptOverlay','editSharedOverlay','nameOverlay'];
 function anySheetOpen() {
   return OVERLAY_IDS.some(id => document.getElementById(id)?.classList.contains('open'));
 }
 function closeTopSheet() {
   // Close the last-opened sheet; the share/edit sheets sit above the detail modal.
-  for (const id of ['editSharedOverlay','sharePromptOverlay','settingsOverlay','fpOverlay','modalOverlay']) {
+  for (const id of ['nameOverlay','editSharedOverlay','sharePromptOverlay','settingsOverlay','fpOverlay','modalOverlay']) {
     const el = document.getElementById(id);
     if (el && el.classList.contains('open')) { el.classList.remove('open'); return true; }
   }
@@ -3453,6 +3803,15 @@ function initSheetBehaviour() {
   });
   sync();
 }
+let _lastY = 0;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY, h = document.getElementById('header');
+  if (!h) return;
+  if (y > 120 && y > _lastY + 4) h.classList.add('tucked');
+  else if (y < _lastY - 4 || y < 60) h.classList.remove('tucked');
+  _lastY = y;
+}, { passive: true });
+
 // #fpOverlay is declared after this script block, so wait for the parser.
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initSheetBehaviour);
@@ -3468,17 +3827,30 @@ init();
 <div class="fp-overlay" id="fpOverlay" onclick="fpOutsideClick(event)">
   <div class="fp-sheet">
     <div class="fp-handle"></div>
-    <div class="fp-title">⚙ FILTER GAMES</div>
+    <div class="fp-title">Filters</div>
 
 <div class="fp-group">
-  <div class="fp-label">✈ Max Flight Duration (hours)</div>
+  <div class="fp-label">Days</div>
+  <div class="day-bar" id="dayBar">
+    <div class="day-chip" data-dow="0">Sun</div>
+    <div class="day-chip" data-dow="1">Mon</div>
+    <div class="day-chip" data-dow="2">Tue</div>
+    <div class="day-chip" data-dow="3">Wed</div>
+    <div class="day-chip" data-dow="4">Thu</div>
+    <div class="day-chip" data-dow="5">Fri</div>
+    <div class="day-chip" data-dow="6">Sat</div>
+  </div>
+</div>
+
+<div class="fp-group">
+  <div class="fp-label">Longest flight (hours)</div>
   <div class="fp-row">
     <input class="fp-input" id="fpMaxFlight" type="number" inputmode="decimal" placeholder="e.g. 3" min="0" max="12" step="0.5">
   </div>
 </div>
 
 <div class="fp-group">
-  <div class="fp-label">🛫 Leave PDX — Between (Portland time)</div>
+  <div class="fp-label">Leave Portland between</div>
   <div class="fp-row">
     <input class="fp-input" id="fpLeavePDXFrom" type="time" placeholder="05:00">
     <span class="fp-sep">–</span>
@@ -3487,14 +3859,14 @@ init();
 </div>
 
 <div class="fp-group">
-  <div class="fp-label">🛬 Back in PDX — Between (Portland time)</div>
+  <div class="fp-label">Home in Portland between</div>
   <div class="fp-row">
     <input class="fp-input" id="fpReturnFrom" type="time" placeholder="20:00">
     <span class="fp-sep">–</span>
     <input class="fp-input" id="fpReturnTo" type="time" placeholder="23:59">
   </div>
   <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:#7d8590;margin-top:4px;line-height:1.4;">
-    Landings after midnight count as the next day, so they fall outside a “home by 11pm” window.
+    After-midnight landings count as the next day.
   </div>
 </div>
 
@@ -3502,26 +3874,26 @@ init();
   <label style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #21262d;border-radius:8px;cursor:pointer;">
     <input type="checkbox" id="fpSameDayOnly">
     <div style="flex:1;">
-      <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e6edf3;">Same-day round trips only</div>
-      <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:#7d8590;margin-top:2px;">Hide games where you'd get back to PDX after midnight</div>
+      <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e6edf3;">Same-day trips only</div>
+      <div style="font-family:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;color:#7d8590;margin-top:2px;">Home before midnight</div>
     </div>
   </label>
 </div>
 
 <div class="fp-group">
-  <div class="fp-label">💰 Max Price Found ($)</div>
+  <div class="fp-label">Max price ($)</div>
   <div class="fp-row">
     <input class="fp-input" id="fpMaxPrice" type="number" inputmode="decimal" placeholder="e.g. 350" min="0">
   </div>
 </div>
 
 <div class="fp-group">
-  <div class="fp-label">📅 Months (tap to toggle)</div>
+  <div class="fp-label">Months</div>
   <div id="fpMonthChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
 </div>
 
 <div class="fp-group">
-  <div class="fp-label">⏰ Game Start Time (ET) — Between</div>
+  <div class="fp-label">First pitch between (Eastern)</div>
   <div class="fp-row">
     <input class="fp-input" id="fpStartFrom" type="time" placeholder="12:00">
     <span class="fp-sep">–</span>
@@ -3530,8 +3902,8 @@ init();
 </div>
 
 <div class="fp-actions">
-  <button class="fp-clear" onclick="clearFilters()">CLEAR</button>
-  <button class="fp-apply" onclick="applyFilters()">APPLY FILTERS</button>
+  <button class="fp-clear" onclick="clearFilters()">Reset</button>
+  <button class="fp-apply" onclick="applyFilters()">Show games</button>
 </div>
 
   </div>
