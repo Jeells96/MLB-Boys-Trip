@@ -1356,6 +1356,9 @@ main, #favsView, #sharedView {
 .modal-cal-btn { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 15px; min-height: 48px;
   display: flex; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer;
   background: var(--chip); border: 1px solid var(--line); color: var(--text); margin-bottom: 8px; }
+.offline-note { margin: 10px 2px 0; padding: 10px 12px; border-radius: 10px; background: #1c2128; border: 1px solid var(--line);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 13px; color: var(--muted); }
+.offline-note button { background: none; border: none; color: var(--accent2); font: inherit; cursor: pointer; padding: 0 0 0 4px; }
 </style>
 
 <script type="module">
@@ -2215,8 +2218,10 @@ function closeModalOutside(e) {
 // Returns { start, end } for a season, or null if MLB hasn't published it yet
 // (the endpoint 404s / returns an empty list for seasons a year or two out).
 async function getSeasonWindow(year) {
+  // A network failure must throw, not look like "season not published" -- or
+  // offline launches render "no games" over the cached schedule.
+  const r = await fetch(`https://statsapi.mlb.com/api/v1/seasons/${year}?sportId=1`);
   try {
-    const r = await fetch(`https://statsapi.mlb.com/api/v1/seasons/${year}?sportId=1`);
     if (!r.ok) return null;
     const d = await r.json();
     const s = d.seasons?.[0];
@@ -3752,6 +3757,57 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// ─── SCHEDULE CACHE ───────────────────────────────────────────────────────────
+// A home-screen app should open instantly and still work in a stadium with no
+// signal. Keep a slimmed copy of the last schedule and show it straight away,
+// then refresh underneath.
+const SCHEDULE_CACHE_KEY = 'mlb_schedule_v1';
+function slimGame(g) {
+  return {
+    gamePk: g.gamePk, gameType: g.gameType, gameDate: g.gameDate,
+    status: { abstractGameState: g.status?.abstractGameState, startTimeTBD: !!g.status?.startTimeTBD },
+    teams: { away: { team: { id: g.teams?.away?.team?.id } }, home: { team: { id: g.teams?.home?.team?.id } } },
+  };
+}
+function saveScheduleCache(games) {
+  try {
+    localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify({
+      days: [...activeDays].sort().join(), at: Date.now(),
+      games: games.map(({ date, game }) => ({ date, game: slimGame(game) })),
+    }));
+  } catch(e) {}
+}
+function readScheduleCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(SCHEDULE_CACHE_KEY) || 'null');
+    if (!c || c.days !== [...activeDays].sort().join()) return null;
+    const today = dateStrInTZ(new Date(), 'America/Los_Angeles');
+    c.games = c.games.filter(x => x.date >= today);
+    return c;
+  } catch(e) { return null; }
+}
+function ingestGames(games) {
+  const codes = new Set();
+  allGames = [];
+  for (const {date, game} of games) {
+    const result = buildCard(date, game);
+    if (!result) continue;
+    codes.add(result.homeCode);
+    allGames.push({ date, gameId: result.gameId, verdictRank: result.verdictRank, costFare: result.costFare, homeCity: result.homeCity, homeCode: result.homeCode, homeTZ: result.homeTZ, homeIATA: result.homeIATA, flightHours: result.flightHours, driveMinutes: result.driveMinutes, directDriveHours: result.directDriveHours, isDriving: result.isDriving, gameStartUTCms: result.gameStartUTCms, leavePDX: result.leavePDX, leaveCity: result.leaveCity, arrivePDX: result.arrivePDX, leavePDXUTCms: result.leavePDXUTCms, arrivePDXUTCms: result.arrivePDXUTCms, leaveCityUTCms: result.leaveCityUTCms, savedPrice: result.savedPrice, startDisplay: result.startDisplay, html: result.html });
+  }
+  buildFilterChips(codes);
+  render();
+  lastLoadedAt = Date.now();
+}
+function showOfflineNote(cachedAt) {
+  const main = document.getElementById('main');
+  const when = new Date(cachedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const note = document.createElement('div');
+  note.className = 'offline-note';
+  note.innerHTML = `Offline — showing the schedule from ${esc(when)}. <button onclick="refreshAll()">Retry</button>`;
+  main.prepend(note);
+}
+
 async function reloadGames() {
   const dot = document.getElementById('statusDot');
   dot.className = 'status-dot loading';
@@ -3759,6 +3815,7 @@ async function reloadGames() {
   try {
     const games = await fetchGamesByDays(activeDays);
     dot.className = 'status-dot ready';
+    saveScheduleCache(games);
     if (!games.length) {
       document.getElementById('main').innerHTML = `<div class="empty-state">
         <div class="empty-title">No games on those days</div>
@@ -3766,19 +3823,11 @@ async function reloadGames() {
       </div>`;
       return;
     }
-    const codes = new Set();
-    allGames = [];
-    for (const {date, game} of games) {
-      const result = buildCard(date, game);
-      if (!result) continue;
-      codes.add(result.homeCode);
-      allGames.push({ date, gameId: result.gameId, verdictRank: result.verdictRank, costFare: result.costFare, homeCity: result.homeCity, homeCode: result.homeCode, homeTZ: result.homeTZ, homeIATA: result.homeIATA, flightHours: result.flightHours, driveMinutes: result.driveMinutes, directDriveHours: result.directDriveHours, isDriving: result.isDriving, gameStartUTCms: result.gameStartUTCms, leavePDX: result.leavePDX, leaveCity: result.leaveCity, arrivePDX: result.arrivePDX, leavePDXUTCms: result.leavePDXUTCms, arrivePDXUTCms: result.arrivePDXUTCms, leaveCityUTCms: result.leaveCityUTCms, savedPrice: result.savedPrice, startDisplay: result.startDisplay, html: result.html });
-    }
-    buildFilterChips(codes);
-    render();
-    lastLoadedAt = Date.now();
+    ingestGames(games);
   } catch(err) {
     dot.className = 'status-dot error';
+    const cached = readScheduleCache();
+    if (cached && cached.games.length) { ingestGames(cached.games); showOfflineNote(cached.at); return; }
     document.getElementById('main').innerHTML = `<div class="error-state">
       <div class="empty-title">Couldn't load the schedule</div>
       <div class="empty-sub">${esc(err.message)}</div>
@@ -3793,9 +3842,16 @@ async function init() {
   initDayChips();
   updateFilterBtn();
   const dot = document.getElementById('statusDot');
+  updateFavTab();
+  // These don't depend on the schedule, so start them now rather than after it.
+  getSharedGames().then(() => updateSharedTab());
+  loadPriceReports().then(() => refreshPriceCells());
+  const cached = readScheduleCache();
+  if (cached && cached.games.length) ingestGames(cached.games);
   try {
     const games = await fetchGamesByDays(activeDays);
     dot.className = 'status-dot ready';
+    saveScheduleCache(games);
 
     if (!games.length) {
       document.getElementById('main').innerHTML = `<div class="empty-state">
@@ -3805,23 +3861,11 @@ async function init() {
       return;
     }
 
-    const codes = new Set();
-    allGames = [];
-    for (const {date, game} of games) {
-      const result = buildCard(date, game);
-      if (!result) continue;
-      codes.add(result.homeCode);
-      allGames.push({ date, gameId: result.gameId, verdictRank: result.verdictRank, costFare: result.costFare, homeCity: result.homeCity, homeCode: result.homeCode, homeTZ: result.homeTZ, homeIATA: result.homeIATA, flightHours: result.flightHours, driveMinutes: result.driveMinutes, directDriveHours: result.directDriveHours, isDriving: result.isDriving, gameStartUTCms: result.gameStartUTCms, leavePDX: result.leavePDX, leaveCity: result.leaveCity, arrivePDX: result.arrivePDX, leavePDXUTCms: result.leavePDXUTCms, arrivePDXUTCms: result.arrivePDXUTCms, leaveCityUTCms: result.leaveCityUTCms, savedPrice: result.savedPrice, startDisplay: result.startDisplay, html: result.html });
-    }
-
-    buildFilterChips(codes);
-    render();
-    lastLoadedAt = Date.now();
-    updateFavTab();
-    getSharedGames().then(() => updateSharedTab());
-    loadPriceReports().then(() => refreshPriceCells());
+    ingestGames(games);
   } catch(err) {
     dot.className = 'status-dot error';
+    const cached = readScheduleCache();
+    if (cached && cached.games.length) { ingestGames(cached.games); showOfflineNote(cached.at); return; }
     document.getElementById('main').innerHTML = `<div class="error-state">
       <div class="empty-title">Couldn't load the schedule</div>
       <div class="empty-sub">${esc(err.message)}</div>
@@ -3902,6 +3946,10 @@ window.addEventListener('scroll', () => {
   else if (y < _lastY - 4 || y < 60) h.classList.remove('tucked');
   _lastY = y;
 }, { passive: true });
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 // #fpOverlay is declared after this script block, so wait for the parser.
 if (document.readyState === 'loading') {
