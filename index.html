@@ -1353,6 +1353,9 @@ main, #favsView, #sharedView {
 @media (max-width: 430px) {
   .logo { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.02; font-size: 21px; }
 }
+.modal-cal-btn { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 15px; min-height: 48px;
+  display: flex; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--text); margin-bottom: 8px; }
 </style>
 
 <script type="module">
@@ -1443,6 +1446,7 @@ main, #favsView, #sharedView {
     <div id="mFlights"></div>
     <div class="modal-fav-btn" role="button" tabindex="0" id="mFavBtn" onclick="toggleFavorite()">Save</div>
     <div class="modal-shared-btn" role="button" tabindex="0" id="mSharedBtn" onclick="toggleShared()">Share with the group</div>
+    <div class="modal-cal-btn" role="button" tabindex="0" id="mCalBtn" onclick="downloadTripICS()">Add to calendar</div>
     <div id="mPrices"></div>
     <div class="modal-close" role="button" tabindex="0" onclick="closeModal()">Close</div>
   </div>
@@ -3083,7 +3087,27 @@ function switchTab(tab) {
 // collection grows forever, unlike sharedGames.
 let priceCache = {};        // gameId -> { best, bestBy, latest, latestAt, count }
 let priceEntries = {};      // gameId -> [{ docId, roundTrip, foundBy, foundAt }]
-const PRICE_FETCH_LIMIT = 300;
+// Collection-wide, newest first. 300 used to mean a few busy games could push
+// everything else's history out; a handful of people won't come close to 1,500.
+const PRICE_FETCH_LIMIT = 1500;
+// Fares move. A low price from two months ago shouldn't outrank this week's.
+const PRICE_FRESH_DAYS = 21;
+
+function aggregatePrices(list) {
+  const valid = (list || []).filter(r => isFinite(Number(r.roundTrip)) && Number(r.roundTrip) > 0);
+  if (!valid.length) return null;
+  const cutoff = Date.now() - PRICE_FRESH_DAYS * 86400000;
+  const fresh = valid.filter(r => (Number(r.foundAt) || 0) >= cutoff);
+  const pool = fresh.length ? fresh : valid;
+  let best = pool[0], latest = valid[0];
+  for (const r of pool)  if (Number(r.roundTrip) < Number(best.roundTrip)) best = r;
+  for (const r of valid) if ((Number(r.foundAt) || 0) > (Number(latest.foundAt) || 0)) latest = r;
+  return {
+    best: Number(best.roundTrip), bestBy: best.foundBy || '',
+    latest: Number(latest.roundTrip), latestAt: Number(latest.foundAt) || 0,
+    count: valid.length, allStale: !fresh.length,
+  };
+}
 
 function whoAmI() {
   try { return (localStorage.getItem('mlb_last_shared_by') || '').trim(); } catch(e) { return ''; }
@@ -3100,22 +3124,10 @@ function rememberMyPriceId(id) {
   try { localStorage.setItem('mlb_my_price_ids', JSON.stringify([...ids].slice(-500))); } catch(e) {}
 }
 function rebuildPriceAgg(gameId) {
-  const list = priceEntries[gameId] || [];
-  let agg = null;
-  list.forEach(r => { agg = foldPriceReport(agg, r); });
+  const agg = aggregatePrices(priceEntries[gameId]);
   if (agg) priceCache[gameId] = agg; else delete priceCache[gameId];
 }
 
-function foldPriceReport(agg, r) {
-  const amt = Number(r.roundTrip);
-  if (!isFinite(amt) || amt <= 0) return agg;
-  const at = Number(r.foundAt) || 0;
-  if (!agg) agg = { best: amt, bestBy: r.foundBy || '', latest: amt, latestAt: at, count: 0 };
-  if (amt < agg.best) { agg.best = amt; agg.bestBy = r.foundBy || ''; }
-  if (at >= agg.latestAt) { agg.latest = amt; agg.latestAt = at; }
-  agg.count++;
-  return agg;
-}
 
 async function loadPriceReports() {
   if (!window.db || !window.firestoreFns) return;
@@ -3130,11 +3142,11 @@ async function loadPriceReports() {
       const r = d.data();
       const id = String(r.gameId || '');
       if (!id) return;
-      next[id] = foldPriceReport(next[id], r);
       (entries[id] = entries[id] || []).push({ docId: d.id, roundTrip: Number(r.roundTrip), foundBy: r.foundBy || '', foundAt: Number(r.foundAt) || 0 });
     });
-    priceCache = next;
     priceEntries = entries;
+    priceCache = {};
+    Object.keys(entries).forEach(rebuildPriceAgg);
   } catch(e) {
     // Offline, or the collection doesn't exist yet. Local prices still work.
     console.warn('Price log unavailable:', e && e.message);
@@ -3224,13 +3236,53 @@ function priceSummaryHtml(gameId) {
   if (!a) return `<span class="price-none">no price yet</span>`;
   const age = priceAgeInfo(a.latestAt);
   const by = a.bestBy ? ` <span class="price-by">${esc(a.bestBy)}</span>` : '';
-  // best is the lowest ever logged; latest is the most recent check. If the most
-  // recent is higher, the price went UP -- say that, don't strike it through as
-  // if it fell.
+  // best is the lowest in the last three weeks (or ever, if nothing's that
+  // recent); latest is the most recent check. If latest is higher, it went up.
   const trend = (a.count > 1 && a.latest !== a.best)
     ? ` <span class="price-latest">now $${esc(a.latest)}</span>` : '';
   return `<span class="price-best">$${esc(a.best)}</span>${by}${trend}`
        + ` <span class="price-age ${age.cls}">${esc(age.text)}</span>`;
+}
+
+// ─── CALENDAR ─────────────────────────────────────────────────────────────────
+// Outbound, the game, and the trip home as separate events, so the day shows
+// up properly in Calendar. Times are written in UTC; the phone shows them local.
+function icsStamp(ms) {
+  return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+function icsText(v) {
+  return String(v || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+}
+function buildTripICS(g) {
+  if (!g || !g.gameStartUTCms) return null;
+  const t = computeTimes(g.gameStartUTCms, g.homeTZ, g.flightHours, getTzMode(), g.driveMinutes, g.directDriveHours);
+  if (!t.leavePDXUTCms) return null;
+  const city = g.homeCity || '';
+  const uid = (k) => `${g.gameId}-${k}@ballgame`;
+  const ev = (k, start, end, title, where) => [
+    'BEGIN:VEVENT', `UID:${uid(k)}`, `DTSTAMP:${icsStamp(Date.now())}`,
+    `DTSTART:${icsStamp(start)}`, `DTEND:${icsStamp(end)}`,
+    `SUMMARY:${icsText(title)}`, where ? `LOCATION:${icsText(where)}` : null, 'END:VEVENT',
+  ].filter(Boolean).join('\r\n');
+  const out = t.isDriving
+    ? ev('out', t.leavePDXUTCms, t.arriveStadiumUTCms, `Drive to ${city}`, city)
+    : ev('out', t.leavePDXUTCms, t.landInCityUTCms, `Fly PDX → ${g.destIata || city}`, 'Portland International Airport');
+  const game = ev('game', g.gameStartUTCms, g.gameStartUTCms + 3 * 3600000, g.matchup, city);
+  const home = t.isDriving
+    ? ev('home', t.leaveCityUTCms, t.arrivePDXUTCms, 'Drive home to Portland', city)
+    : ev('home', t.leaveCityUTCms, t.arrivePDXUTCms, `Fly ${g.destIata || city} → PDX`, city);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ballgame//Trip//EN', 'CALSCALE:GREGORIAN', out, game, home, 'END:VCALENDAR'].join('\r\n');
+}
+function downloadTripICS() {
+  const ics = buildTripICS(currentModalGame);
+  if (!ics) { alert('No start time yet — try again once it’s announced.'); return; }
+  const name = String(currentModalGame.matchup || 'game').replace(/[^A-Za-z0-9]+/g, '-') + '.ics';
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 // ─── SHARED GAMES (FIREBASE) ──────────────────────────────────────────────────
