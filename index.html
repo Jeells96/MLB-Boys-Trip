@@ -1359,6 +1359,18 @@ main, #favsView, #sharedView {
 .offline-note { margin: 10px 2px 0; padding: 10px 12px; border-radius: 10px; background: #1c2128; border: 1px solid var(--line);
   font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 13px; color: var(--muted); }
 .offline-note button { background: none; border: none; color: var(--accent2); font: inherit; cursor: pointer; padding: 0 0 0 4px; }
+.item-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
+.item-price { display: inline-flex; align-items: baseline; gap: 5px; font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-size: 12px; }
+.countdown { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.fav-t-label, .shared-t-label { font-size: 10.5px; text-transform: none; letter-spacing: .1px; }
+.fav-t-val, .shared-t-val { font-size: 13px; }
+.fav-date, .shared-meta { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 13px; }
+.fl-row-compact .fl-btn { font-size: 12.5px; min-height: 40px; }
+.fav-share-btn { font-size: 13px; min-height: 36px; padding: 0 14px; font-family: 'DM Sans', system-ui, -apple-system, sans-serif; }
+@media (max-width: 560px) {
+  .fav-timing, .shared-timing { display: grid; grid-template-columns: 1fr 1fr; row-gap: 8px; }
+}
+.fav-t-val, .shared-t-val { white-space: nowrap; }
 </style>
 
 <script type="module">
@@ -1639,6 +1651,8 @@ const COST_TIERS = {
   expensive: { label: 'STEEP',  cls: 'c-steep' },
 };
 function routeCost(iata) { return (iata && ROUTE_COST[iata]) || null; }
+
+const VENUES = {};   // gamePk -> ballpark name, from the schedule
 
 // ─── TRIP VERDICT ─────────────────────────────────────────────────────────────
 // Everything needed is already computed; the card just never said it out loud.
@@ -2133,7 +2147,8 @@ function openModal(matchup, dateLabel, flightStr, expUrl, gameId, homeTZ, gameSt
   const subline = t.isDriving
     ? `${dateLabel} · ${directDriveHours}h drive`
     : `${dateLabel} · ${String(flightStr).replace('~','')} flight · ${driveMinutes} min to the park`;
-  document.getElementById('mSub').textContent = subline;
+  const venue = VENUES[String(gameId)];
+  document.getElementById('mSub').textContent = venue ? `${venue} · ${subline}` : subline;
   // Same verdict + route-cost read as the card, on the screen you decide from.
   const mv = document.getElementById('mVerdict');
   if (mv) {
@@ -2457,6 +2472,7 @@ function buildCard(dateStr, game) {
   const bestUrl   = fs ? fs.providers[0].url : '';
   const matchup   = `${awayCode}@${homeCode}`;
   const matchupFull = `${awayCode} @ ${homeCode}`;
+  if (game.venue && game.venue.name) VENUES[String(game.gamePk)] = game.venue.name;
   const inputId   = `price-${game.gamePk}`;
   const dateLabel = formatShortDate(dateStr);
   let savedPrice  = '';
@@ -2708,7 +2724,7 @@ function render() {
     const byDate = {};
     for (const g of filtered) (byDate[g.date] = byDate[g.date] || []).push(g);
     for (const [date, games] of Object.entries(byDate)) {
-      html += `<div class="date-divider">${formatShortDate(date)}</div>`;
+      html += `<div class="date-divider">${formatShortDate(date)} <span class="countdown">${countdownLabel(date)}</span></div>`;
       html += `<div class="games-grid">` + games.map(g => g.html).join('') + `</div>`;
     }
   } else {
@@ -3024,6 +3040,7 @@ function renderFavs() {
         <div>
           <div class="fav-matchup">${esc(f.matchup)}</div>
           <div class="fav-date">${esc(f.dateLabel)} · ${tripLabel}${esc(landStr)}${esc(driveStr)}${esc(endStr)}</div>
+          ${itemBadgesHtml(f)}
         </div>
         <button class="fav-remove" onclick="event.stopPropagation();removeFav('${gid}')" aria-label="Remove favorite">✕</button>
       </div>
@@ -3247,6 +3264,34 @@ function priceSummaryHtml(gameId) {
     ? ` <span class="price-latest">now $${esc(a.latest)}</span>` : '';
   return `<span class="price-best">$${esc(a.best)}</span>${by}${trend}`
        + ` <span class="price-age ${age.cls}">${esc(age.text)}</span>`;
+}
+
+// Verdict + route cost + group price for a saved or shared game, so those tabs
+// carry the same at-a-glance read as the Games grid.
+function itemBadgesHtml(f) {
+  if (!f || !f.gameStartUTCms) return '';
+  const t = computeTimes(f.gameStartUTCms, f.homeTZ, f.flightHours, getTzMode(), f.driveMinutes, f.directDriveHours);
+  const driving = f.directDriveHours > 0;
+  const v = tripVerdict(t, driving);
+  const code = f.homeCode || getHomeCodeFromMatchup(f.matchup);
+  const info = code ? getTeamByCode(code) : null;
+  const cost = driving ? null : routeCost(f.destIata || (info && info.iata));
+  return `<div class="item-badges"><span class="v-pill ${v.cls}">${v.label}</span>`
+    + (cost ? `<span class="cost-chip ${COST_TIERS[cost.tier].cls}">${COST_TIERS[cost.tier].label}</span>` : '')
+    + `<span class="item-price" data-price-summary="${esc(f.gameId)}">${priceSummaryHtml(f.gameId)}</span></div>`;
+}
+
+// "in 12 days" next to a date, so you can tell at a glance how far out it is.
+function countdownLabel(dateStr) {
+  const today = dateStrInTZ(new Date(), 'America/Los_Angeles');
+  const a = Date.UTC(...today.split('-').map((n, i) => i === 1 ? n - 1 : +n));
+  const b = Date.UTC(...dateStr.split('-').map((n, i) => i === 1 ? n - 1 : +n));
+  const d = Math.round((b - a) / 86400000);
+  if (d <= 0) return 'today';
+  if (d === 1) return 'tomorrow';
+  if (d < 14) return `in ${d} days`;
+  if (d < 70) return `in ${Math.round(d / 7)} weeks`;
+  return `in ${Math.round(d / 30.4)} months`;
 }
 
 // ─── CALENDAR ─────────────────────────────────────────────────────────────────
@@ -3481,6 +3526,7 @@ function renderShared() {
         <div>
           <div class="shared-matchup">${esc(f.matchup)}</div>
           <div class="shared-meta">${esc(f.dateLabel)} · ${tripLabel}${esc(landLine)}${esc(driveLine)}${esc(startLine)}${esc(endLine)}</div>
+          ${itemBadgesHtml(f)}
         </div>
         <div class="shared-actions">
           <button class="shared-remove" onclick="event.stopPropagation();openSharedEdit('${fid}')" aria-label="Edit">Edit</button>
@@ -3767,6 +3813,7 @@ function slimGame(g) {
     gamePk: g.gamePk, gameType: g.gameType, gameDate: g.gameDate,
     status: { abstractGameState: g.status?.abstractGameState, startTimeTBD: !!g.status?.startTimeTBD },
     teams: { away: { team: { id: g.teams?.away?.team?.id } }, home: { team: { id: g.teams?.home?.team?.id } } },
+    venue: g.venue && g.venue.name ? { name: g.venue.name } : undefined,
   };
 }
 function saveScheduleCache(games) {
