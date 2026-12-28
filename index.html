@@ -1371,6 +1371,16 @@ main, #favsView, #sharedView {
   .fav-timing, .shared-timing { display: grid; grid-template-columns: 1fr 1fr; row-gap: 8px; }
 }
 .fav-t-val, .shared-t-val { white-space: nowrap; }
+.in-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 13px; }
+.in-count { color: var(--green); font-weight: 600; white-space: nowrap; }
+.in-count:empty { display: none; }
+.in-names { color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-none { color: var(--muted); flex: 1; }
+.in-btn { flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 18px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); color: var(--text); font: inherit; font-weight: 500; }
+.in-btn.on { background: rgba(63,182,140,.16); border-color: rgba(63,182,140,.5); color: #55c79c; }
+.shared-remove:not(.danger) { color: var(--muted); font-family: 'DM Sans', system-ui, -apple-system, sans-serif; font-size: 13px; }
 </style>
 
 <script type="module">
@@ -2551,20 +2561,25 @@ function hydratePrices(root) {
 }
 
 let _pendingPrice = null;
-function openNameSheet() {
+let _afterName = null;
+function openNameSheet(after) {
+  _afterName = after || null;
   document.getElementById('nameInput').value = '';
   document.getElementById('nameOverlay').classList.add('open');
   setTimeout(() => document.getElementById('nameInput').focus(), 80);
 }
 function closeNameSheet() {
   document.getElementById('nameOverlay').classList.remove('open');
-  try { sessionStorage.setItem('mlb_name_skipped', '1'); } catch(e) {}
+  if (_pendingPrice) { try { sessionStorage.setItem('mlb_name_skipped', '1'); } catch(e) {} }
+  _afterName = null;
   flushPendingPrice();
 }
 function submitNameSheet() {
   setMyName(document.getElementById('nameInput').value);
   document.getElementById('nameOverlay').classList.remove('open');
   flushPendingPrice();
+  const cb = _afterName; _afterName = null;
+  if (cb) cb();
 }
 function flushPendingPrice() {
   const p = _pendingPrice; _pendingPrice = null;
@@ -3466,6 +3481,43 @@ async function shareFavGame(gameId) {
   }
 }
 
+// ─── WHO'S IN ─────────────────────────────────────────────────────────────────
+// The point of the Group tab is deciding which trip happens, so each shared game
+// carries a list of who's in. Stored as an `interested` name array on the doc.
+function interestList(f) {
+  return Array.isArray(f && f.interested) ? f.interested.filter(n => typeof n === 'string' && n.trim()).slice(0, 30) : [];
+}
+function interestRowHtml(f) {
+  const names = interestList(f);
+  const me = whoAmI();
+  const mine = !!me && names.includes(me);
+  const who = names.length
+    ? `<span class="in-names">${names.map(esc).join(', ')}</span>`
+    : `<span class="in-none">Nobody yet</span>`;
+  return `<div class="in-row">
+    <span class="in-count">${names.length ? names.length + ' in' : ''}</span>${who}
+    <button class="in-btn${mine ? ' on' : ''}" onclick="event.stopPropagation();toggleInterest('${escJs(f.fbId)}')">${mine ? 'I’m in ✓' : 'I’m in'}</button>
+  </div>`;
+}
+async function toggleInterest(fbId) {
+  const me = whoAmI();
+  if (!me) { openNameSheet(() => { if (whoAmI()) toggleInterest(fbId); }); return; }
+  const item = sharedGamesCache.find(g => g.fbId === fbId);
+  if (!item) return;
+  const before = interestList(item);
+  const next = before.includes(me) ? before.filter(n => n !== me) : [...before, me];
+  item.interested = next;
+  renderShared();
+  try {
+    const { updateDoc, doc } = window.firestoreFns || {};
+    if (updateDoc && window.db) await updateDoc(doc(window.db, 'sharedGames', fbId), { interested: next });
+  } catch(e) {
+    console.warn('Could not save:', e && e.message);
+    item.interested = before;
+    renderShared();
+  }
+}
+
 function updateSharedTab() {
   const count = sharedGamesCache.length;
   document.getElementById('sharedCount').textContent = count > 0 ? String(count) : '';
@@ -3480,7 +3532,9 @@ function renderShared() {
     return;
   }
   const mode = getTzMode();
-  el.innerHTML = sharedGamesCache.map(f => {
+  const ordered = [...sharedGamesCache].sort((a, b) =>
+    interestList(b).length - interestList(a).length || (b.sharedAt || 0) - (a.sharedAt || 0));
+  el.innerHTML = ordered.map(f => {
     const dateStr = new Date(f.sharedAt).toLocaleDateString();
     // sharedBy and notes are free text written by other people via Firestore.
     const byline = f.sharedBy ? (esc(f.sharedBy) + ' · ' + esc(dateStr)) : ('Shared ' + esc(dateStr));
@@ -3541,6 +3595,7 @@ function renderShared() {
       </div>
       ${notesLine}
       <div class="shared-links fl-row-compact">${links}</div>
+      ${interestRowHtml(f)}
       <div class="shared-footer">
         ${priceBadge}
         <span class="shared-by">${byline}</span>
